@@ -298,7 +298,10 @@ class CurlSource(sources.SourceService):
         filtered = filter(lambda i: not self.exists(i[0], i[1]), items.items())  # discards items already in cache
 
         try:
-            amended = map(lambda i: self.amend_secrets(i[0], i[1]), filtered)
+            # list() to evaluate amend_secrets eagerly, so that a
+            # RuntimeError is caught here instead of escaping as a
+            # traceback when the map is consumed later
+            amended = list(map(lambda i: self.amend_secrets(i[0], i[1]), filtered))
         except RuntimeError as e:
             self.sr.add(sources.SourceItemResult(success=False, error=str(e)))
             return self.sr.as_dict()

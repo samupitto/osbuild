@@ -72,6 +72,24 @@ def test_curl_source_amend_secrets_fail(sources_service):
     assert "mtls secrets required" in str(exc)
 
 
+def test_curl_fetch_all_amend_secrets_fail(monkeypatch, tmp_path, sources_service):
+    # a missing secret must be reported as a failed source result,
+    # not escape fetch_all() as a traceback
+    monkeypatch.delenv("OSBUILD_SOURCES_CURL_SSL_CLIENT_KEY", raising=False)
+    monkeypatch.delenv("OSBUILD_SOURCES_CURL_SSL_CLIENT_CERT", raising=False)
+    sources_service.cache = tmp_path
+    checksum = "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    items = {
+        checksum: {
+            "url": "http://localhost:80/a",
+            "secrets": {"name": "org.osbuild.mtls"},
+        },
+    }
+    results = osbuild.sources.SourceResults.from_dict(sources_service.fetch_all(items))
+    assert not results.success
+    assert any("mtls secrets required" in res.error for res in results.results)
+
+
 class FakeSubscriptionManager:
     def get_secrets(self, url):
         return f"secret-for-{url}"
